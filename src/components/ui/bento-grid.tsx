@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { ArrowRightIcon } from "@radix-ui/react-icons";
 
 import { cn } from "@/lib/utils";
@@ -36,7 +36,7 @@ const BentoCard = ({
     name: string;
     className: string;
     background: ReactNode;
-    Icon: any;
+    Icon: ComponentType<{ className?: string }>;
     description: ReactNode;
     href: string;
     cta: string;
@@ -54,6 +54,7 @@ const BentoCard = ({
         )}
     >
         <div>{background}</div>
+        {header && <div className="absolute right-4 top-4 z-20">{header}</div>}
         <div className="pointer-events-none z-10 flex transform-gpu flex-col gap-1 p-6 transition-all duration-300 group-hover:-translate-y-10">
             <Icon className="h-12 w-12 origin-left transform-gpu text-neutral-700 transition-all duration-300 ease-in-out group-hover:scale-75" />
             <h3 className="text-xl font-semibold text-neutral-700 dark:text-neutral-300">

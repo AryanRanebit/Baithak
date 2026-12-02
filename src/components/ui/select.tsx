@@ -55,7 +55,7 @@ SelectTrigger.displayName = "SelectTrigger"
 
 const SelectValue = React.forwardRef<
     HTMLSpanElement,
-    React.HTMLAttributes<HTMLSpanElement>
+    React.HTMLAttributes<HTMLSpanElement> & { placeholder?: string }
 >(({ className, placeholder, ...props }, ref) => {
     const { value } = React.useContext(SelectContext);
     return (

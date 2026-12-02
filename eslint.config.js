@@ -20,4 +20,9 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // shadcn-style ui files and context providers export hooks/variants next to components
+    files: ['src/components/ui/**/*.tsx', 'src/context/**/*.tsx', 'src/components/theme-provider.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
 ])

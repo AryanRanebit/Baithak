@@ -1,13 +1,12 @@
 
-import React, { useEffect, useRef, useMemo, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
     motion,
     useScroll,
     useTransform,
     useMotionValueEvent,
     useSpring,
-    useMotionTemplate,
-    AnimatePresence,
+    type MotionValue,
 } from "framer-motion";
 import {
     MessageCircle,
@@ -78,7 +77,7 @@ const TOTAL_FRAMES = 241;
 const SEQUENCE_PATH = "/sequence/ezgif-frame-"; // Expects 001.jpg suffix
 
 // --- Canvas Component ---
-const StickyCanvas = ({ scrollYProgress }: { scrollYProgress: any }) => {
+const StickyCanvas = ({ scrollYProgress }: { scrollYProgress: MotionValue<number> }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const [images, setImages] = useState<HTMLImageElement[]>([]);
     const [isLoaded, setIsLoaded] = useState(false);
@@ -214,24 +213,20 @@ const StickyCanvas = ({ scrollYProgress }: { scrollYProgress: any }) => {
 // --- DOM Sections ---
 
 // Section 1: Hero - The Chaos (0% - 30%)
-const HeroSection = ({ scrollYProgress }: { scrollYProgress: any }) => {
-    const opacity = useTransform(scrollYProgress, [0, 0.25], [1, 0]);
-    const scale = useTransform(scrollYProgress, [0, 0.25], [1, 2]);
-    const y = useTransform(scrollYProgress, [0, 0.25], [0, -100]);
-
-    // Random dispersion for chaos elements
-    const dispersionX = useTransform(scrollYProgress, [0, 0.2], [0, 500]);
-    const dispersionY = useTransform(scrollYProgress, [0, 0.2], [0, -500]);
-
-    // Create chaotic elements array
-    const chaosElements = useMemo(() => Array.from({ length: 12 }).map((_, i) => ({
+// Chaotic elements, generated once at module load (keeps render pure)
+const CHAOS_ELEMENTS = Array.from({ length: 12 }).map((_, i) => ({
         id: i,
         icon: [MessageCircle, Bell, ImageIcon, MoreHorizontal][i % 4],
         x: Math.random() * 80 - 40, // Random default position %
         y: Math.random() * 60 - 30,
         rotate: Math.random() * 40 - 20,
         delay: Math.random() * 0.5,
-    })), []);
+    }));
+
+const HeroSection = ({ scrollYProgress }: { scrollYProgress: MotionValue<number> }) => {
+    const opacity = useTransform(scrollYProgress, [0, 0.25], [1, 0]);
+    const scale = useTransform(scrollYProgress, [0, 0.25], [1, 2]);
+    const y = useTransform(scrollYProgress, [0, 0.25], [0, -100]);
 
     return (
         <motion.section
@@ -255,19 +250,18 @@ const HeroSection = ({ scrollYProgress }: { scrollYProgress: any }) => {
             </div>
 
             {/* Chaos Cards */}
-            {chaosElements.map((el, idx) => (
+            {CHAOS_ELEMENTS.map((el) => (
                 <ChaosCard
                     key={el.id}
                     data={el}
                     scrollYProgress={scrollYProgress}
-                    idx={idx}
                 />
             ))}
         </motion.section>
     );
 };
 
-const ChaosCard = ({ data, scrollYProgress, idx }: { data: any, scrollYProgress: any, idx: number }) => {
+const ChaosCard = ({ data, scrollYProgress }: { data: (typeof CHAOS_ELEMENTS)[number], scrollYProgress: MotionValue<number> }) => {
     // Unique transformation for each card to create "explosion" effect
     const x = useTransform(scrollYProgress, [0, 0.2], [`${data.x}vw`, `${data.x * 5}vw`]);
     const y = useTransform(scrollYProgress, [0, 0.2], [`${data.y}vh`, `${data.y * 5}vh`]);
@@ -287,7 +281,7 @@ const ChaosCard = ({ data, scrollYProgress, idx }: { data: any, scrollYProgress:
 
 
 // Section 2: Mid - The Knowledge Timeline (30% - 65%)
-const TimelineSection = ({ scrollYProgress }: { scrollYProgress: any }) => {
+const TimelineSection = ({ scrollYProgress }: { scrollYProgress: MotionValue<number> }) => {
     // Visible range extended: 35% to 70% (was 55%)
     const opacity = useTransform(scrollYProgress, [0.25, 0.35, 0.70, 0.80], [0, 1, 1, 0]);
     const scale = useTransform(scrollYProgress, [0.25, 0.45], [0.8, 1]);
@@ -341,7 +335,6 @@ const TimelineSection = ({ scrollYProgress }: { scrollYProgress: any }) => {
                         <TimelineNode
                             key={i}
                             step={step}
-                            index={i}
                             rangeStart={0.35 + (i * 0.08)}
                             scrollYProgress={scrollYProgress}
                         />
@@ -352,7 +345,7 @@ const TimelineSection = ({ scrollYProgress }: { scrollYProgress: any }) => {
     );
 };
 
-const TimelineNode = ({ step, index, rangeStart, scrollYProgress }: any) => {
+const TimelineNode = ({ step, rangeStart, scrollYProgress }: { step: { title: string; desc: string; icon: React.ElementType }; rangeStart: number; scrollYProgress: MotionValue<number> }) => {
     // Pop up animation for each node
     const scale = useTransform(scrollYProgress, [rangeStart, rangeStart + 0.05], [0.5, 1]);
     const opacity = useTransform(scrollYProgress, [rangeStart, rangeStart + 0.05], [0, 1]);
@@ -374,7 +367,7 @@ const TimelineNode = ({ step, index, rangeStart, scrollYProgress }: any) => {
 
 
 // Section 3: Bottom - Live Workspace (70% - 100%)
-const WorkspaceSection = ({ scrollYProgress }: { scrollYProgress: any }) => {
+const WorkspaceSection = ({ scrollYProgress }: { scrollYProgress: MotionValue<number> }) => {
     // Delayed start to accommodate longer timeline (starts at 0.75 instead of 0.65)
     const opacity = useTransform(scrollYProgress, [0.75, 0.85], [0, 1]);
     const y = useTransform(scrollYProgress, [0.75, 0.95], ["50%", "0%"]);
@@ -474,7 +467,7 @@ const WorkspaceSection = ({ scrollYProgress }: { scrollYProgress: any }) => {
     );
 };
 
-const Cursor = ({ color, label, path, delay }: any) => {
+const Cursor = ({ color, label, path, delay }: { color: string; label: string; path: { x: number; y: number }[]; delay: number }) => {
     return (
         <motion.div
             className="absolute z-30 flex items-center gap-2"
@@ -483,8 +476,8 @@ const Cursor = ({ color, label, path, delay }: any) => {
                 top: `${path[0].y}%`,
             }}
             animate={{
-                left: path.map((p: any) => `${p.x}%`),
-                top: path.map((p: any) => `${p.y}%`),
+                left: path.map((p) => `${p.x}%`),
+                top: path.map((p) => `${p.y}%`),
             }}
             transition={{
                 duration: 6,

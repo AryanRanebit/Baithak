@@ -71,7 +71,7 @@ export default function UploadModal({ isOpen, onClose, onUpload }: UploadModalPr
                     <div className="grid grid-cols-2 gap-4">
                         <div className="grid gap-2">
                             <Label htmlFor="type">Type</Label>
-                            <Select onValueChange={(val: any) => setType(val)} defaultValue={type}>
+                            <Select onValueChange={(val: string) => setType(val as 'PDF' | 'Image' | 'Link')} defaultValue={type}>
                                 <SelectTrigger>
                                     <SelectValue placeholder="Select type" />
                                 </SelectTrigger>
@@ -84,7 +84,7 @@ export default function UploadModal({ isOpen, onClose, onUpload }: UploadModalPr
                         </div>
                         <div className="grid gap-2">
                             <Label>Visibility</Label>
-                            <RadioGroup defaultValue="Public" onValueChange={(val: any) => setVisibility(val)} className="flex items-center space-x-2 mt-2">
+                            <RadioGroup defaultValue="Public" onValueChange={(val: string) => setVisibility(val as 'Public' | 'Private')} className="flex items-center space-x-2 mt-2">
                                 <div className="flex items-center space-x-2">
                                     <RadioGroupItem value="Public" id="r1" />
                                     <Label htmlFor="r1">Public</Label>
