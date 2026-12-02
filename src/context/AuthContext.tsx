@@ -32,6 +32,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [session, setSession] = useState<Session | null>(null);
     const [loading, setLoading] = useState(true);
 
+    // Ensure user has a profile in the users table
+    async function ensureUserProfile(user: User) {
+        const { data: existingProfile } = await supabase
+            .from('users')
+            .select('id')
+            .eq('id', user.id)
+            .single();
+
+        if (!existingProfile) {
+            await supabase.from('users').insert({
+                id: user.id,
+                email: user.email!,
+                name: user.user_metadata.full_name || user.email?.split('@')[0] || 'User',
+                image: user.user_metadata.avatar_url || null,
+            });
+        }
+    }
+
     useEffect(() => {
         // Get initial session
         supabase.auth.getSession().then(({ data: { session } }) => {
@@ -60,23 +78,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return () => subscription.unsubscribe();
     }, []);
 
-    // Ensure user has a profile in the users table
-    async function ensureUserProfile(user: User) {
-        const { data: existingProfile } = await supabase
-            .from('users')
-            .select('id')
-            .eq('id', user.id)
-            .single();
-
-        if (!existingProfile) {
-            await supabase.from('users').insert({
-                id: user.id,
-                email: user.email!,
-                name: user.user_metadata.full_name || user.email?.split('@')[0] || 'User',
-                image: user.user_metadata.avatar_url || null,
-            });
-        }
-    }
 
     async function signUp(email: string, password: string, name?: string) {
         const { error } = await supabase.auth.signUp({

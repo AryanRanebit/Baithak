@@ -10,7 +10,7 @@ interface UserProfile {
     name: string;
     university: string;
     stream: string;
-    age: number;
+    age?: number;
     gender: string;
 }
 
@@ -52,7 +52,7 @@ export default function Dashboard() {
                         name: user.user_metadata?.full_name || user.email?.split('@')[0] || "User",
                         university: "",
                         stream: "",
-                        age: undefined as any,
+                        age: undefined,
                         gender: ""
                     });
                 }
@@ -66,8 +66,7 @@ export default function Dashboard() {
                     .single();
 
                 if (enrollments?.subject) {
-                    // @ts-ignore
-                    setEnrolledSubject(enrollments.subject.name);
+                    setEnrolledSubject((enrollments.subject as unknown as { name: string }).name);
                 }
 
             } catch (error) {

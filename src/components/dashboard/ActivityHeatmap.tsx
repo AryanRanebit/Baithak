@@ -46,7 +46,7 @@ export function ActivityHeatmap() {
             <div className="flex-1 w-full overflow-x-auto pb-2 scrollbar-hide">
                 <div className="flex gap-1 min-w-max">
                     <div className="grid grid-rows-7 grid-flow-col gap-1">
-                        {heatmapData.map((day, _i) => (
+                        {heatmapData.map((day) => (
                             <div
                                 key={day.date}
                                 className={cn(

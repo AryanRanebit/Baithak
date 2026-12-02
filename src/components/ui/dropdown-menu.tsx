@@ -33,10 +33,8 @@ const DropdownMenuTrigger = React.forwardRef<
     }
 
     if (asChild && React.isValidElement(children)) {
-        return React.cloneElement(children as React.ReactElement<any>, {
+        return React.cloneElement(children as React.ReactElement<React.ButtonHTMLAttributes<HTMLButtonElement>>, {
             onClick: handleClick,
-            // @ts-ignore
-            ref
         });
     }
 
