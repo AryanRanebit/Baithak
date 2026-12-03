@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 import { Sidebar, SidebarBody, SidebarLink } from "@/components/ui/sidebar";
-import { LayoutDashboard, UserCog, Settings, LogOut, FolderOpen } from "lucide-react";
+import { LayoutDashboard, UserCog, Settings, LogOut, FolderOpen, Timer } from "lucide-react";
 import { Link, Outlet, useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
@@ -29,6 +29,13 @@ export function SidebarLayout() {
             href: "/vault",
             icon: (
                 <FolderOpen className="text-neutral-700 dark:text-neutral-200 h-5 w-5 flex-shrink-0" />
+            ),
+        },
+        {
+            label: "Study Rooms",
+            href: "/rooms",
+            icon: (
+                <Timer className="text-neutral-700 dark:text-neutral-200 h-5 w-5 flex-shrink-0" />
             ),
         },
         {
