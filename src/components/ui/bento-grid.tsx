@@ -32,6 +32,7 @@ const BentoCard = ({
     href,
     cta,
     header,
+    onCtaClick,
 }: {
     name: string;
     className: string;
@@ -41,6 +42,8 @@ const BentoCard = ({
     href: string;
     cta: string;
     header?: ReactNode;
+    /** When set, the CTA runs this instead of following href */
+    onCtaClick?: () => void;
 }) => (
     <div
         key={name}
@@ -69,7 +72,10 @@ const BentoCard = ({
             )}
         >
             <Button variant="ghost" asChild size="sm" className="pointer-events-auto">
-                <a href={href}>
+                <a
+                    href={href}
+                    onClick={onCtaClick ? (e) => { e.preventDefault(); onCtaClick(); } : undefined}
+                >
                     {cta}
                     <ArrowRightIcon className="ml-2 h-4 w-4" />
                 </a>

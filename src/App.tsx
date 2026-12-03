@@ -6,6 +6,8 @@ import ProfilePage from "./pages/ProfilePage";
 import Dashboard from "./pages/Dashboard";
 import TheVault from "./pages/TheVault";
 import SettingsPage from "./pages/SettingsPage";
+import StudyRoomsPage from "./pages/StudyRoomsPage";
+import StudyRoomPage from "./pages/StudyRoomPage";
 import { ThemeProvider } from "./components/theme-provider";
 import ErrorBoundary from "./components/error-boundary";
 import { ProtectedRoute } from "./components/ProtectedRoute";
@@ -31,6 +33,8 @@ function App() {
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/vault" element={<TheVault />} />
+            <Route path="/rooms" element={<StudyRoomsPage />} />
+            <Route path="/rooms/:id" element={<StudyRoomPage />} />
             <Route path="/settings" element={<SettingsPage />} />
           </Route>
 

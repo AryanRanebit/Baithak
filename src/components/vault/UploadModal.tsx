@@ -19,51 +19,83 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import type { Resource } from '@/pages/TheVault';
+import { createResource, MAX_PDF_BYTES, type ResourceKind, type Visibility } from '@/lib/vault';
 
 interface UploadModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onUpload: (resource: Resource) => void;
+    onUploaded: () => void;
+    ownerId: string;
+    authorName: string;
 }
 
-export default function UploadModal({ isOpen, onClose, onUpload }: UploadModalProps) {
+export default function UploadModal({ isOpen, onClose, onUploaded, ownerId, authorName }: UploadModalProps) {
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
-    const [type, setType] = useState<'PDF' | 'Image' | 'Link'>('PDF');
-    const [visibility, setVisibility] = useState<'Public' | 'Private'>('Public');
+    const [kind, setKind] = useState<ResourceKind>('pdf');
+    const [visibility, setVisibility] = useState<Visibility>('private');
     const [tags, setTags] = useState('');
-    const [url, setUrl] = useState('');
+    const [linkUrl, setLinkUrl] = useState('');
+    const [body, setBody] = useState('');
+    const [file, setFile] = useState<File | null>(null);
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const f = e.target.files?.[0] ?? null;
+        setError(null);
+        if (f && f.type !== 'application/pdf') {
+            setError('Only PDF files are allowed.');
+            setFile(null);
+            return;
+        }
+        if (f && f.size > MAX_PDF_BYTES) {
+            setError('PDF is larger than 10 MB.');
+            setFile(null);
+            return;
+        }
+        setFile(f);
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        const newResource: Resource = {
-            id: Math.random().toString(36).substr(2, 9),
-            title,
-            description,
-            type,
-            visibility,
-            tags: tags.split(',').map(t => t.trim()).filter(Boolean),
-            url: url || '#',
-            upvotes: 0,
-            author: 'Arjun Sharma', // Mock user
-            createdAt: new Date().toISOString(),
-        };
-        onUpload(newResource);
-        // Reset form
-        setTitle('');
-        setDescription('');
-        setTags('');
-        setUrl('');
+        setError(null);
+
+        if (kind === 'pdf' && !file) return setError('Choose a PDF file.');
+        if (kind === 'note' && !body.trim()) return setError('Write something in the note.');
+        if (kind === 'link' && !/^https?:\/\//i.test(linkUrl.trim())) {
+            return setError('Link must start with http:// or https://');
+        }
+
+        setSaving(true);
+        try {
+            await createResource({
+                ownerId,
+                authorName,
+                title: title.trim(),
+                description: description.trim(),
+                kind,
+                visibility,
+                tags: tags.split(',').map(t => t.trim()).filter(Boolean),
+                body: body.trim(),
+                linkUrl: linkUrl.trim(),
+                file: file ?? undefined,
+            });
+            onUploaded();
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'Upload failed. Try again.');
+        } finally {
+            setSaving(false);
+        }
     };
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="sm:max-w-[525px]">
+            <DialogContent className="sm:max-w-[525px] max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>Upload to Vault</DialogTitle>
+                    <DialogTitle>Add to Vault</DialogTitle>
                     <DialogDescription>
-                        Add a new resource to your personal or public vault.
+                        Upload a PDF, write a note or save a link. Private items are only visible to you.
                     </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="grid gap-4 py-4">
@@ -71,27 +103,27 @@ export default function UploadModal({ isOpen, onClose, onUpload }: UploadModalPr
                     <div className="grid grid-cols-2 gap-4">
                         <div className="grid gap-2">
                             <Label htmlFor="type">Type</Label>
-                            <Select onValueChange={(val: string) => setType(val as 'PDF' | 'Image' | 'Link')} defaultValue={type}>
+                            <Select onValueChange={(val: string) => setKind(val as ResourceKind)} defaultValue={kind}>
                                 <SelectTrigger>
                                     <SelectValue placeholder="Select type" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="PDF">PDF</SelectItem>
-                                    <SelectItem value="Image">Image</SelectItem>
-                                    <SelectItem value="Link">Link</SelectItem>
+                                    <SelectItem value="pdf">PDF</SelectItem>
+                                    <SelectItem value="note">Note</SelectItem>
+                                    <SelectItem value="link">Link</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
                         <div className="grid gap-2">
                             <Label>Visibility</Label>
-                            <RadioGroup defaultValue="Public" onValueChange={(val: string) => setVisibility(val as 'Public' | 'Private')} className="flex items-center space-x-2 mt-2">
+                            <RadioGroup defaultValue="private" onValueChange={(val: string) => setVisibility(val as Visibility)} className="flex items-center space-x-2 mt-2">
                                 <div className="flex items-center space-x-2">
-                                    <RadioGroupItem value="Public" id="r1" />
-                                    <Label htmlFor="r1">Public</Label>
+                                    <RadioGroupItem value="private" id="r1" />
+                                    <Label htmlFor="r1">Private</Label>
                                 </div>
                                 <div className="flex items-center space-x-2">
-                                    <RadioGroupItem value="Private" id="r2" />
-                                    <Label htmlFor="r2">Private</Label>
+                                    <RadioGroupItem value="public" id="r2" />
+                                    <Label htmlFor="r2">Public</Label>
                                 </div>
                             </RadioGroup>
                         </div>
@@ -99,29 +131,43 @@ export default function UploadModal({ isOpen, onClose, onUpload }: UploadModalPr
 
                     <div className="grid gap-2">
                         <Label htmlFor="title">Title</Label>
-                        <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Calculus Notes" required />
+                        <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Calculus Notes" maxLength={200} required />
                     </div>
 
                     <div className="grid gap-2">
                         <Label htmlFor="description">Description</Label>
-                        <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Brief description of the resource..." />
+                        <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Brief description (optional)" />
                     </div>
 
-                    <div className="grid gap-2">
-                        <Label htmlFor="url">
-                            {type === 'Link' ? 'URL' : 'File (Mock URL)'}
-                        </Label>
-                        <Input id="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder={type === 'Link' ? "https://..." : "File upload simulations..."} />
-                    </div>
+                    {kind === 'pdf' && (
+                        <div className="grid gap-2">
+                            <Label htmlFor="file">PDF file (max 10 MB)</Label>
+                            <Input id="file" type="file" accept="application/pdf" onChange={handleFile} />
+                        </div>
+                    )}
+                    {kind === 'note' && (
+                        <div className="grid gap-2">
+                            <Label htmlFor="body">Note</Label>
+                            <Textarea id="body" value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write your note here..." rows={6} />
+                        </div>
+                    )}
+                    {kind === 'link' && (
+                        <div className="grid gap-2">
+                            <Label htmlFor="url">URL</Label>
+                            <Input id="url" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://..." />
+                        </div>
+                    )}
 
                     <div className="grid gap-2">
                         <Label htmlFor="tags">Tags</Label>
                         <Input id="tags" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="math, physics, notes (comma separated)" />
                     </div>
 
+                    {error && <p className="text-sm text-red-500" role="alert">{error}</p>}
+
                     <DialogFooter>
-                        <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-                        <Button type="submit">Upload</Button>
+                        <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
+                        <Button type="submit" disabled={saving}>{saving ? 'Saving...' : 'Save'}</Button>
                     </DialogFooter>
                 </form>
             </DialogContent>
