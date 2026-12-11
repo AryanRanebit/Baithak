@@ -240,10 +240,10 @@ const HeroSection = ({ scrollYProgress }: { scrollYProgress: MotionValue<number>
                     transition={{ duration: 0.8 }}
                     className="mb-8"
                 >
-                    <h1 className="text-6xl md:text-8xl font-black tracking-tighter text-slate-900 drop-shadow-sm">
+                    <h1 className="text-6xl md:text-8xl font-black tracking-tighter text-slate-900 dark:text-slate-50 drop-shadow-sm">
                         Distracted?
                     </h1>
-                    <p className="mt-4 text-2xl md:text-3xl font-light text-slate-700">
+                    <p className="mt-4 text-2xl md:text-3xl font-light text-slate-700 dark:text-slate-300">
                         Study Together, Not Alone.
                     </p>
                 </motion.div>
@@ -301,7 +301,7 @@ const TimelineSection = ({ scrollYProgress }: { scrollYProgress: MotionValue<num
             className="absolute top-[35%] left-0 flex h-auto w-full flex-col items-center justify-center p-8 pointer-events-none"
         >
             <div className="max-w-4xl w-full">
-                <h2 className="text-4xl font-bold text-slate-800 mb-12 text-center drop-shadow-sm">
+                <h2 className="text-4xl font-bold text-slate-800 dark:text-slate-100 mb-12 text-center drop-shadow-sm">
                     The Journey to Clarity
                 </h2>
 
@@ -407,7 +407,7 @@ const WorkspaceSection = ({ scrollYProgress }: { scrollYProgress: MotionValue<nu
                         transition={{ duration: 1, delay: 0.5 }}
                         className="text-center z-20 bg-background/80 p-6 rounded-xl border backdrop-blur flex flex-col items-center"
                     >
-                        <h2 className="text-4xl md:text-5xl font-bold tracking-tight mb-2 text-slate-900">Enter</h2>
+                        <h2 className="text-4xl md:text-5xl font-bold tracking-tight mb-2 text-slate-900 dark:text-slate-100">Enter</h2>
                         <img src="/logos/logo-black.svg" alt="Baithak" className="h-16 md:h-20 w-auto mt-2" />
                     </motion.div>
                 </div>
