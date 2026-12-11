@@ -73,7 +73,7 @@ const Card = React.forwardRef<
 Card.displayName = "Card";
 
 // --- Constants ---
-const TOTAL_FRAMES = 241;
+const TOTAL_FRAMES = 163;
 const SEQUENCE_PATH = "/sequence/ezgif-frame-"; // Expects 001.jpg suffix
 
 // --- Canvas Component ---
@@ -379,7 +379,7 @@ const TimelineSection = ({ scrollYProgress }: { scrollYProgress: MotionValue<num
             className="absolute top-[35%] left-0 flex h-auto w-full flex-col items-center justify-center p-8 pointer-events-none"
         >
             <div className="max-w-4xl w-full">
-                <h2 className="text-4xl font-bold text-slate-800 dark:text-slate-100 mb-12 text-center drop-shadow-sm">
+                <h2 className="text-4xl font-bold text-slate-900 mb-12 text-center drop-shadow-sm">
                     The Journey to Clarity
                 </h2>
 
@@ -611,16 +611,18 @@ export default function LandingPage() {
 
                     {/* 3. Global Navbar Mock */}
                     <header className="absolute top-0 w-full p-6 flex justify-between items-center z-50">
-                        <img
-                            src="/logos/logo-black.svg"
-                            alt="Baithak"
-                            className="h-12 w-auto block dark:hidden"
-                        />
-                        <img
-                            src="/logos/logo-white.svg"
-                            alt="Baithak"
-                            className="h-12 w-auto hidden dark:block"
-                        />
+                        <div className="rounded-2xl bg-background/80 px-3 py-2 shadow-sm backdrop-blur">
+                            <img
+                                src="/logos/logo-black.svg"
+                                alt="Baithak"
+                                className="h-9 w-auto block dark:hidden"
+                            />
+                            <img
+                                src="/logos/logo-white.svg"
+                                alt="Baithak"
+                                className="h-9 w-auto hidden dark:block"
+                            />
+                        </div>
                         <div className="relative z-50">
                             <ModeToggle />
                         </div>
