@@ -73,7 +73,7 @@ const Card = React.forwardRef<
 Card.displayName = "Card";
 
 // --- Constants ---
-const TOTAL_FRAMES = 241;
+const TOTAL_FRAMES = 163;
 const SEQUENCE_PATH = "/sequence/ezgif-frame-"; // Expects 001.jpg suffix
 
 // --- Canvas Component ---
@@ -81,6 +81,8 @@ const StickyCanvas = ({ scrollYProgress }: { scrollYProgress: MotionValue<number
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const [images, setImages] = useState<HTMLImageElement[]>([]);
     const [isLoaded, setIsLoaded] = useState(false);
+    const imagesRef = useRef<HTMLImageElement[]>([]);
+    const frameRef = useRef(0);
 
     // Preload images (smart loading - load first few immediately, then rest)
     // Preload images (smart loading - load first few immediately, then rest)
@@ -91,6 +93,7 @@ const StickyCanvas = ({ scrollYProgress }: { scrollYProgress: MotionValue<number
             if (!isMounted) return;
 
             const imgArray: HTMLImageElement[] = new Array(TOTAL_FRAMES).fill(null);
+            imagesRef.current = imgArray;
             const BATCH_SIZE = 10;
 
             // Helper to load a single batch
@@ -141,58 +144,78 @@ const StickyCanvas = ({ scrollYProgress }: { scrollYProgress: MotionValue<number
         };
     }, []);
 
+    // Draw the frame so it always fills the viewport ("cover", not "contain"):
+    // matching the shorter side and cropping the overflow means no letterbox
+    // bars at any window shape.
+    const drawFrame = React.useCallback((index: number) => {
+        const canvas = canvasRef.current;
+        const imgs = imagesRef.current;
+        if (!canvas || imgs.length === 0) return;
+
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        const clamped = Math.min(Math.max(Math.floor(index), 0), TOTAL_FRAMES - 1);
+        const img = imgs[clamped];
+        if (!img || !img.complete || !img.naturalWidth) return;
+
+        frameRef.current = clamped;
+
+        const w = canvas.width;
+        const h = canvas.height;
+        const imgRatio = img.naturalWidth / img.naturalHeight;
+        const canvasRatio = w / h;
+
+        let drawW: number;
+        let drawH: number;
+        let offsetX: number;
+        let offsetY: number;
+
+        if (canvasRatio > imgRatio) {
+            // viewport is wider than the frame: fill the width, crop top and bottom
+            drawW = w;
+            drawH = w / imgRatio;
+            offsetX = 0;
+            offsetY = (h - drawH) / 2;
+        } else {
+            // viewport is taller than the frame: fill the height, crop the sides
+            drawH = h;
+            drawW = h * imgRatio;
+            offsetX = (w - drawW) / 2;
+            offsetY = 0;
+        }
+
+        ctx.clearRect(0, 0, w, h);
+        ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+    }, []);
+
     // Frame Interpolation
     const frameIndex = useTransform(scrollYProgress, [0, 1], [0, TOTAL_FRAMES - 1]);
     const smoothFrame = useSpring(frameIndex, { stiffness: 200, damping: 30 }); // Smooth scrubbing
 
     useMotionValueEvent(smoothFrame, "change", (latest) => {
-        const canvas = canvasRef.current;
-        if (!canvas || images.length === 0) return;
-
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return;
-
-        const index = Math.min(Math.max(Math.floor(latest), 0), TOTAL_FRAMES - 1);
-        const img = images[index];
-
-        if (img && img.complete) {
-            // Draw image creating 'contain' effect
-            const w = canvas.width;
-            const h = canvas.height;
-            const imgRatio = img.width / img.height;
-            const canvasRatio = w / h;
-
-            let drawW, drawH, offsetX, offsetY;
-
-            if (canvasRatio > imgRatio) {
-                drawH = h;
-                drawW = h * imgRatio;
-                offsetX = (w - drawW) / 2;
-                offsetY = 0;
-            } else {
-                drawW = w;
-                drawH = w / imgRatio;
-                offsetX = 0;
-                offsetY = (h - drawH) / 2;
-            }
-
-            ctx.clearRect(0, 0, w, h);
-            ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
-        }
+        drawFrame(latest);
     });
 
-    // Handle Resize
+    // Paint the first frame as soon as images exist. Without this the canvas stays
+    // empty until the user scrolls, so the page opens with no background at all.
+    useEffect(() => {
+        if (images.length > 0) drawFrame(frameRef.current);
+    }, [images, drawFrame]);
+
+    // Handle Resize: resizing a canvas clears it, so redraw the current frame.
     useEffect(() => {
         const handleResize = () => {
             if (canvasRef.current) {
                 canvasRef.current.width = window.innerWidth;
                 canvasRef.current.height = window.innerHeight;
+                drawFrame(frameRef.current);
             }
         };
         handleResize();
         window.addEventListener("resize", handleResize);
         return () => window.removeEventListener("resize", handleResize);
-    }, []);
+    }, [drawFrame]);
 
     return (
         <div className="sticky top-0 h-screen w-full overflow-hidden bg-black/5 -z-10">
@@ -225,38 +248,93 @@ const CHAOS_ELEMENTS = Array.from({ length: 12 }).map((_, i) => ({
 
 const HeroSection = ({ scrollYProgress }: { scrollYProgress: MotionValue<number> }) => {
     const opacity = useTransform(scrollYProgress, [0, 0.25], [1, 0]);
-    const scale = useTransform(scrollYProgress, [0, 0.25], [1, 2]);
-    const y = useTransform(scrollYProgress, [0, 0.25], [0, -100]);
+    const scale = useTransform(scrollYProgress, [0, 0.25], [1, 1.35]);
+    const y = useTransform(scrollYProgress, [0, 0.25], [0, -80]);
+    const navigate = useNavigate();
+
+    const scrollToStory = () => {
+        window.scrollTo({ top: Math.round(window.innerHeight * 0.9), behavior: "smooth" });
+    };
 
     return (
         <motion.section
             style={{ opacity, scale, y }}
-            className="absolute top-0 left-0 flex h-screen w-full items-center justify-center overflow-hidden pointer-events-none"
+            className="absolute top-0 left-0 flex h-screen w-full items-center justify-center overflow-hidden"
         >
-            <div className="relative z-10 text-center">
-                <motion.div
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.8 }}
-                    className="mb-8"
-                >
-                    <h1 className="text-6xl md:text-8xl font-black tracking-tighter text-slate-900 dark:text-slate-50 drop-shadow-sm">
-                        Distracted?
-                    </h1>
-                    <p className="mt-4 text-2xl md:text-3xl font-light text-slate-700 dark:text-slate-300">
-                        Study Together, Not Alone.
-                    </p>
-                </motion.div>
+            {/* The chaos, kept as dim ambient texture behind the copy */}
+            <div aria-hidden className="pointer-events-none absolute inset-0 z-0 opacity-25 dark:opacity-35" style={{ clipPath: "inset(96px 0px 0px 0px)" }}>
+                {CHAOS_ELEMENTS.map((el) => (
+                    <ChaosCard
+                        key={el.id}
+                        data={el}
+                        scrollYProgress={scrollYProgress}
+                    />
+                ))}
             </div>
 
-            {/* Chaos Cards */}
-            {CHAOS_ELEMENTS.map((el) => (
-                <ChaosCard
-                    key={el.id}
-                    data={el}
-                    scrollYProgress={scrollYProgress}
-                />
-            ))}
+            {/* Scrim: guarantees the headline sits on a clean patch at any viewport */}
+            <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0 z-10"
+                style={{
+                    background:
+                        "radial-gradient(ellipse 72% 58% at 50% 45%, hsl(var(--background)) 0%, hsl(var(--background) / 0.92) 40%, transparent 76%)",
+                }}
+            />
+
+            <div className="relative z-20 mx-auto flex w-full max-w-3xl flex-col items-center px-6 text-center">
+                <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.6 }}
+                    className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-xs font-medium tracking-wide text-emerald-600 dark:text-emerald-400"
+                >
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    Baithak · a collaborative study hub
+                </motion.div>
+
+                <motion.h1
+                    initial={{ opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.8 }}
+                    className="text-6xl md:text-8xl font-black tracking-tighter text-slate-900 dark:text-slate-50 drop-shadow-sm"
+                >
+                    Distracted?
+                </motion.h1>
+
+                <motion.p
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.8, delay: 0.1 }}
+                    className="mt-4 max-w-xl text-lg md:text-2xl font-light text-slate-700 dark:text-slate-300"
+                >
+                    Study together, not alone. One vault for your notes, one room for your focus,
+                    and people working beside you.
+                </motion.p>
+
+                <motion.div
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.8, delay: 0.2 }}
+                    className="mt-8 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row"
+                >
+                    <Button
+                        size="lg"
+                        onClick={() => navigate("/auth")}
+                        className="w-full rounded-full bg-emerald-500 px-7 text-base font-semibold text-neutral-950 shadow-lg shadow-emerald-500/20 hover:bg-emerald-400 sm:w-auto"
+                    >
+                        Start studying
+                        <ArrowRight size={16} className="ml-2" />
+                    </Button>
+                    <button
+                        type="button"
+                        onClick={scrollToStory}
+                        className="w-full rounded-full px-5 py-3 text-sm font-medium text-slate-600 underline-offset-4 hover:text-slate-900 hover:underline dark:text-slate-300 dark:hover:text-slate-50 sm:w-auto"
+                    >
+                        See how it works
+                    </button>
+                </motion.div>
+            </div>
         </motion.section>
     );
 };
@@ -301,7 +379,7 @@ const TimelineSection = ({ scrollYProgress }: { scrollYProgress: MotionValue<num
             className="absolute top-[35%] left-0 flex h-auto w-full flex-col items-center justify-center p-8 pointer-events-none"
         >
             <div className="max-w-4xl w-full">
-                <h2 className="text-4xl font-bold text-slate-800 dark:text-slate-100 mb-12 text-center drop-shadow-sm">
+                <h2 className="text-4xl font-bold text-slate-900 mb-12 text-center drop-shadow-sm">
                     The Journey to Clarity
                 </h2>
 
@@ -354,13 +432,13 @@ const TimelineNode = ({ step, rangeStart, scrollYProgress }: { step: { title: st
     return (
         <motion.div
             style={{ scale, opacity, y }}
-            className="flex flex-col items-center text-center z-10 bg-background/95 backdrop-blur-md p-6 rounded-2xl border border-border/50 shadow-xl md:w-1/3 mx-2"
+            className="flex flex-col items-center text-center z-10 bg-background backdrop-blur-md p-6 rounded-2xl border border-border/50 shadow-xl md:w-1/3 mx-2"
         >
             <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary shadow-inner ring-4 ring-background">
                 <step.icon size={32} />
             </div>
             <h3 className="text-xl font-bold text-foreground">{step.title}</h3>
-            <p className="text-muted-foreground text-sm mt-2 font-medium">{step.desc}</p>
+            <p className="text-foreground/80 text-sm mt-2 font-medium">{step.desc}</p>
         </motion.div>
     )
 }
@@ -381,7 +459,7 @@ const WorkspaceSection = ({ scrollYProgress }: { scrollYProgress: MotionValue<nu
             className="absolute inset-0 flex flex-col items-center justify-center p-4"
         >
             <motion.div
-                className="relative w-full max-w-5xl aspect-video md:h-[60vh] bg-background rounded-xl border shadow-2xl overflow-hidden"
+                className="relative w-full max-w-5xl aspect-video md:h-[60vh] max-h-[calc(100vh-260px)] bg-background rounded-xl border shadow-2xl overflow-hidden"
                 animate={{
                     y: [0, -10, 0],
                 }}
@@ -408,7 +486,8 @@ const WorkspaceSection = ({ scrollYProgress }: { scrollYProgress: MotionValue<nu
                         className="text-center z-20 bg-background/80 p-6 rounded-xl border backdrop-blur flex flex-col items-center"
                     >
                         <h2 className="text-4xl md:text-5xl font-bold tracking-tight mb-2 text-slate-900 dark:text-slate-100">Enter</h2>
-                        <img src="/logos/logo-black.svg" alt="Baithak" className="h-16 md:h-20 w-auto mt-2" />
+                        <img src="/logos/logo-black.svg" alt="Baithak" className="h-16 md:h-20 w-auto mt-2 block dark:hidden" />
+                        <img src="/logos/logo-white.svg" alt="Baithak" className="h-16 md:h-20 w-auto mt-2 hidden dark:block" />
                     </motion.div>
                 </div>
 
@@ -449,12 +528,12 @@ const WorkspaceSection = ({ scrollYProgress }: { scrollYProgress: MotionValue<nu
 
             {/* CTA Section - Directly below whiteboard */}
             <motion.div
-                className="mt-8 text-center"
+                className="mt-8 shrink-0 text-center"
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.8 }}
             >
-                <h3 className="text-2xl font-bold mb-4">Ready to start?</h3>
+                <h3 className="text-2xl font-bold mb-4 text-slate-900">Ready to start?</h3>
                 <Button
                     size="lg"
                     className="rounded-full px-8 gap-2"
@@ -533,11 +612,18 @@ export default function LandingPage() {
 
                     {/* 3. Global Navbar Mock */}
                     <header className="absolute top-0 w-full p-6 flex justify-between items-center z-50">
-                        <img
-                            src="/logos/logo-black.svg"
-                            alt="Baithak"
-                            className="h-12 w-auto"
-                        />
+                        <div className="rounded-2xl bg-background/80 px-3 py-2 shadow-sm backdrop-blur">
+                            <img
+                                src="/logos/logo-black.svg"
+                                alt="Baithak"
+                                className="h-9 w-auto block dark:hidden"
+                            />
+                            <img
+                                src="/logos/logo-white.svg"
+                                alt="Baithak"
+                                className="h-9 w-auto hidden dark:block"
+                            />
+                        </div>
                         <div className="relative z-50">
                             <ModeToggle />
                         </div>
