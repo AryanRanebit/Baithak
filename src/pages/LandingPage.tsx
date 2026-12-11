@@ -459,7 +459,7 @@ const WorkspaceSection = ({ scrollYProgress }: { scrollYProgress: MotionValue<nu
             className="absolute inset-0 flex flex-col items-center justify-center p-4"
         >
             <motion.div
-                className="relative w-full max-w-5xl aspect-video md:h-[60vh] bg-background rounded-xl border shadow-2xl overflow-hidden"
+                className="relative w-full max-w-5xl aspect-video md:h-[60vh] max-h-[calc(100vh-260px)] bg-background rounded-xl border shadow-2xl overflow-hidden"
                 animate={{
                     y: [0, -10, 0],
                 }}
@@ -528,7 +528,7 @@ const WorkspaceSection = ({ scrollYProgress }: { scrollYProgress: MotionValue<nu
 
             {/* CTA Section - Directly below whiteboard */}
             <motion.div
-                className="mt-8 text-center"
+                className="mt-8 shrink-0 text-center"
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.8 }}
