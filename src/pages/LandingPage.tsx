@@ -225,38 +225,93 @@ const CHAOS_ELEMENTS = Array.from({ length: 12 }).map((_, i) => ({
 
 const HeroSection = ({ scrollYProgress }: { scrollYProgress: MotionValue<number> }) => {
     const opacity = useTransform(scrollYProgress, [0, 0.25], [1, 0]);
-    const scale = useTransform(scrollYProgress, [0, 0.25], [1, 2]);
-    const y = useTransform(scrollYProgress, [0, 0.25], [0, -100]);
+    const scale = useTransform(scrollYProgress, [0, 0.25], [1, 1.35]);
+    const y = useTransform(scrollYProgress, [0, 0.25], [0, -80]);
+    const navigate = useNavigate();
+
+    const scrollToStory = () => {
+        window.scrollTo({ top: Math.round(window.innerHeight * 0.9), behavior: "smooth" });
+    };
 
     return (
         <motion.section
             style={{ opacity, scale, y }}
-            className="absolute top-0 left-0 flex h-screen w-full items-center justify-center overflow-hidden pointer-events-none"
+            className="absolute top-0 left-0 flex h-screen w-full items-center justify-center overflow-hidden"
         >
-            <div className="relative z-10 text-center">
-                <motion.div
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.8 }}
-                    className="mb-8"
-                >
-                    <h1 className="text-6xl md:text-8xl font-black tracking-tighter text-slate-900 dark:text-slate-50 drop-shadow-sm">
-                        Distracted?
-                    </h1>
-                    <p className="mt-4 text-2xl md:text-3xl font-light text-slate-700 dark:text-slate-300">
-                        Study Together, Not Alone.
-                    </p>
-                </motion.div>
+            {/* The chaos, kept as dim ambient texture behind the copy */}
+            <div aria-hidden className="pointer-events-none absolute inset-0 z-0 opacity-25 dark:opacity-35">
+                {CHAOS_ELEMENTS.map((el) => (
+                    <ChaosCard
+                        key={el.id}
+                        data={el}
+                        scrollYProgress={scrollYProgress}
+                    />
+                ))}
             </div>
 
-            {/* Chaos Cards */}
-            {CHAOS_ELEMENTS.map((el) => (
-                <ChaosCard
-                    key={el.id}
-                    data={el}
-                    scrollYProgress={scrollYProgress}
-                />
-            ))}
+            {/* Scrim: guarantees the headline sits on a clean patch at any viewport */}
+            <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0 z-10"
+                style={{
+                    background:
+                        "radial-gradient(ellipse 72% 58% at 50% 45%, hsl(var(--background)) 0%, hsl(var(--background) / 0.92) 40%, transparent 76%)",
+                }}
+            />
+
+            <div className="relative z-20 mx-auto flex w-full max-w-3xl flex-col items-center px-6 text-center">
+                <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.6 }}
+                    className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-xs font-medium tracking-wide text-emerald-600 dark:text-emerald-400"
+                >
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    Baithak · a collaborative study hub
+                </motion.div>
+
+                <motion.h1
+                    initial={{ opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.8 }}
+                    className="text-6xl md:text-8xl font-black tracking-tighter text-slate-900 dark:text-slate-50 drop-shadow-sm"
+                >
+                    Distracted?
+                </motion.h1>
+
+                <motion.p
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.8, delay: 0.1 }}
+                    className="mt-4 max-w-xl text-lg md:text-2xl font-light text-slate-700 dark:text-slate-300"
+                >
+                    Study together, not alone. One vault for your notes, one room for your focus,
+                    and people working beside you.
+                </motion.p>
+
+                <motion.div
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.8, delay: 0.2 }}
+                    className="mt-8 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row"
+                >
+                    <Button
+                        size="lg"
+                        onClick={() => navigate("/auth")}
+                        className="w-full rounded-full bg-emerald-500 px-7 text-base font-semibold text-neutral-950 shadow-lg shadow-emerald-500/20 hover:bg-emerald-400 sm:w-auto"
+                    >
+                        Start studying
+                        <ArrowRight size={16} className="ml-2" />
+                    </Button>
+                    <button
+                        type="button"
+                        onClick={scrollToStory}
+                        className="w-full rounded-full px-5 py-3 text-sm font-medium text-slate-600 underline-offset-4 hover:text-slate-900 hover:underline dark:text-slate-300 dark:hover:text-slate-50 sm:w-auto"
+                    >
+                        See how it works
+                    </button>
+                </motion.div>
+            </div>
         </motion.section>
     );
 };
