@@ -532,7 +532,7 @@ const WorkspaceSection = ({ scrollYProgress }: { scrollYProgress: MotionValue<nu
                 whileInView={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.8 }}
             >
-                <h3 className="text-2xl font-bold mb-4">Ready to start?</h3>
+                <h3 className="text-2xl font-bold mb-4 text-slate-900">Ready to start?</h3>
                 <Button
                     size="lg"
                     className="rounded-full px-8 gap-2"
