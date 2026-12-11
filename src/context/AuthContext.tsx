@@ -68,9 +68,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 setUser(session?.user ?? null);
                 setLoading(false);
 
-                // Create user profile on first sign up
+                // Create the profile row on first sign in, but never from inside this
+                // callback: Supabase holds the auth lock while it runs, and any other
+                // Supabase call made here waits on that same lock forever. Deferring it
+                // to a later task keeps the client usable.
                 if (event === 'SIGNED_IN' && session?.user) {
-                    await ensureUserProfile(session.user);
+                    const signedInUser = session.user;
+                    setTimeout(() => { void ensureUserProfile(signedInUser); }, 0);
                 }
             }
         );
