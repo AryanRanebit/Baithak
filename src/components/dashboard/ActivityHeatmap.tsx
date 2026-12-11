@@ -1,29 +1,7 @@
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Calendar } from "lucide-react";
-
-// Generate heatmap data: all empty except the last one
-const generateHeatmapData = () => {
-    const data = [];
-    const today = new Date();
-    // 365 days back
-    for (let i = 0; i < 365; i++) {
-        const date = new Date(today);
-        date.setDate(date.getDate() - i);
-
-        // Exact logic: "dont fill the whole grids just fill the last grid with medium green"
-        // i === 0 is today (since we're iterating backwards from 0)
-        // Set intensity 3 for "medium green" if it's today, 0 otherwise.
-        const intensity = i === 0 ? 3 : 0;
-
-        data.push({
-            date: date.toISOString().split('T')[0],
-            intensity,
-        });
-    }
-    return data.reverse(); // Oldest to newest, so today is last
-};
-
-const heatmapData = generateHeatmapData();
+import { getActivity, intensityOf, type DayActivity } from "@/lib/activity";
 
 const intensityColors: Record<number, string> = {
     0: "bg-neutral-200 dark:bg-neutral-900", // Empty
@@ -34,6 +12,28 @@ const intensityColors: Record<number, string> = {
 };
 
 export function ActivityHeatmap() {
+    const [days, setDays] = useState<DayActivity[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        let cancelled = false;
+        getActivity(365)
+            .then((summary) => {
+                if (!cancelled) setDays(summary.days);
+            })
+            .catch((err) => {
+                if (!cancelled) setError(err instanceof Error ? err.message : "Could not load activity.");
+            })
+            .finally(() => {
+                if (!cancelled) setLoading(false);
+            });
+        return () => { cancelled = true; };
+    }, []);
+
+    const totalMinutes = days.reduce((sum, day) => sum + day.minutes, 0);
+    const activeDays = days.filter((day) => day.minutes > 0).length;
+
     return (
         <div className="w-full h-full flex flex-col gap-4">
             <div className="flex items-center gap-2">
@@ -41,24 +41,39 @@ export function ActivityHeatmap() {
                     <Calendar className="h-5 w-5" />
                     Activity
                 </h3>
+                {!loading && !error && (
+                    <span className="text-xs text-muted-foreground">
+                        {activeDays === 0
+                            ? "no focus sessions yet"
+                            : `${Math.round(totalMinutes / 60)}h focused over ${activeDays} day${activeDays === 1 ? "" : "s"}`}
+                    </span>
+                )}
             </div>
 
-            <div className="flex-1 w-full overflow-x-auto pb-2 scrollbar-hide">
-                <div className="flex gap-1 min-w-max">
-                    <div className="grid grid-rows-7 grid-flow-col gap-1">
-                        {heatmapData.map((day) => (
-                            <div
-                                key={day.date}
-                                className={cn(
-                                    "w-3 h-3 md:w-4 md:h-4 rounded-[2px] transition-colors",
-                                    intensityColors[day.intensity] || intensityColors[0]
-                                )}
-                                title={`${day.date}: ${day.intensity > 0 ? 'Active' : 'No activity'}`}
-                            />
-                        ))}
+            {error && <p className="text-sm text-red-500" role="alert">{error}</p>}
+            {loading && <p className="text-sm text-neutral-500">Loading activity...</p>}
+
+            {!loading && !error && (
+                <div className="flex-1 w-full overflow-x-auto pb-2 scrollbar-hide">
+                    <div className="flex gap-1 min-w-max">
+                        <div className="grid grid-rows-7 grid-flow-col gap-1">
+                            {days.map((day) => {
+                                const level = intensityOf(day.minutes);
+                                return (
+                                    <div
+                                        key={day.date}
+                                        className={cn(
+                                            "w-3 h-3 md:w-4 md:h-4 rounded-[2px] transition-colors",
+                                            intensityColors[level] || intensityColors[0]
+                                        )}
+                                        title={`${day.date}: ${day.minutes > 0 ? `${day.minutes} min focused` : "No activity"}`}
+                                    />
+                                );
+                            })}
+                        </div>
                     </div>
                 </div>
-            </div>
+            )}
 
             <div className="flex items-center justify-end gap-2 text-xs text-muted-foreground">
                 <span>Less</span>
