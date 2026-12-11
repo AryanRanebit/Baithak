@@ -432,13 +432,13 @@ const TimelineNode = ({ step, rangeStart, scrollYProgress }: { step: { title: st
     return (
         <motion.div
             style={{ scale, opacity, y }}
-            className="flex flex-col items-center text-center z-10 bg-background/95 backdrop-blur-md p-6 rounded-2xl border border-border/50 shadow-xl md:w-1/3 mx-2"
+            className="flex flex-col items-center text-center z-10 bg-background backdrop-blur-md p-6 rounded-2xl border border-border/50 shadow-xl md:w-1/3 mx-2"
         >
             <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary shadow-inner ring-4 ring-background">
                 <step.icon size={32} />
             </div>
             <h3 className="text-xl font-bold text-foreground">{step.title}</h3>
-            <p className="text-muted-foreground text-sm mt-2 font-medium">{step.desc}</p>
+            <p className="text-foreground/80 text-sm mt-2 font-medium">{step.desc}</p>
         </motion.div>
     )
 }
@@ -486,7 +486,8 @@ const WorkspaceSection = ({ scrollYProgress }: { scrollYProgress: MotionValue<nu
                         className="text-center z-20 bg-background/80 p-6 rounded-xl border backdrop-blur flex flex-col items-center"
                     >
                         <h2 className="text-4xl md:text-5xl font-bold tracking-tight mb-2 text-slate-900 dark:text-slate-100">Enter</h2>
-                        <img src="/logos/logo-black.svg" alt="Baithak" className="h-16 md:h-20 w-auto mt-2" />
+                        <img src="/logos/logo-black.svg" alt="Baithak" className="h-16 md:h-20 w-auto mt-2 block dark:hidden" />
+                        <img src="/logos/logo-white.svg" alt="Baithak" className="h-16 md:h-20 w-auto mt-2 hidden dark:block" />
                     </motion.div>
                 </div>
 
