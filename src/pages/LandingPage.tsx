@@ -81,6 +81,8 @@ const StickyCanvas = ({ scrollYProgress }: { scrollYProgress: MotionValue<number
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const [images, setImages] = useState<HTMLImageElement[]>([]);
     const [isLoaded, setIsLoaded] = useState(false);
+    const imagesRef = useRef<HTMLImageElement[]>([]);
+    const frameRef = useRef(0);
 
     // Preload images (smart loading - load first few immediately, then rest)
     // Preload images (smart loading - load first few immediately, then rest)
@@ -91,6 +93,7 @@ const StickyCanvas = ({ scrollYProgress }: { scrollYProgress: MotionValue<number
             if (!isMounted) return;
 
             const imgArray: HTMLImageElement[] = new Array(TOTAL_FRAMES).fill(null);
+            imagesRef.current = imgArray;
             const BATCH_SIZE = 10;
 
             // Helper to load a single batch
@@ -141,58 +144,78 @@ const StickyCanvas = ({ scrollYProgress }: { scrollYProgress: MotionValue<number
         };
     }, []);
 
+    // Draw the frame so it always fills the viewport ("cover", not "contain"):
+    // matching the shorter side and cropping the overflow means no letterbox
+    // bars at any window shape.
+    const drawFrame = React.useCallback((index: number) => {
+        const canvas = canvasRef.current;
+        const imgs = imagesRef.current;
+        if (!canvas || imgs.length === 0) return;
+
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        const clamped = Math.min(Math.max(Math.floor(index), 0), TOTAL_FRAMES - 1);
+        const img = imgs[clamped];
+        if (!img || !img.complete || !img.naturalWidth) return;
+
+        frameRef.current = clamped;
+
+        const w = canvas.width;
+        const h = canvas.height;
+        const imgRatio = img.naturalWidth / img.naturalHeight;
+        const canvasRatio = w / h;
+
+        let drawW: number;
+        let drawH: number;
+        let offsetX: number;
+        let offsetY: number;
+
+        if (canvasRatio > imgRatio) {
+            // viewport is wider than the frame: fill the width, crop top and bottom
+            drawW = w;
+            drawH = w / imgRatio;
+            offsetX = 0;
+            offsetY = (h - drawH) / 2;
+        } else {
+            // viewport is taller than the frame: fill the height, crop the sides
+            drawH = h;
+            drawW = h * imgRatio;
+            offsetX = (w - drawW) / 2;
+            offsetY = 0;
+        }
+
+        ctx.clearRect(0, 0, w, h);
+        ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+    }, []);
+
     // Frame Interpolation
     const frameIndex = useTransform(scrollYProgress, [0, 1], [0, TOTAL_FRAMES - 1]);
     const smoothFrame = useSpring(frameIndex, { stiffness: 200, damping: 30 }); // Smooth scrubbing
 
     useMotionValueEvent(smoothFrame, "change", (latest) => {
-        const canvas = canvasRef.current;
-        if (!canvas || images.length === 0) return;
-
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return;
-
-        const index = Math.min(Math.max(Math.floor(latest), 0), TOTAL_FRAMES - 1);
-        const img = images[index];
-
-        if (img && img.complete) {
-            // Draw image creating 'contain' effect
-            const w = canvas.width;
-            const h = canvas.height;
-            const imgRatio = img.width / img.height;
-            const canvasRatio = w / h;
-
-            let drawW, drawH, offsetX, offsetY;
-
-            if (canvasRatio > imgRatio) {
-                drawH = h;
-                drawW = h * imgRatio;
-                offsetX = (w - drawW) / 2;
-                offsetY = 0;
-            } else {
-                drawW = w;
-                drawH = w / imgRatio;
-                offsetX = 0;
-                offsetY = (h - drawH) / 2;
-            }
-
-            ctx.clearRect(0, 0, w, h);
-            ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
-        }
+        drawFrame(latest);
     });
 
-    // Handle Resize
+    // Paint the first frame as soon as images exist. Without this the canvas stays
+    // empty until the user scrolls, so the page opens with no background at all.
+    useEffect(() => {
+        if (images.length > 0) drawFrame(frameRef.current);
+    }, [images, drawFrame]);
+
+    // Handle Resize: resizing a canvas clears it, so redraw the current frame.
     useEffect(() => {
         const handleResize = () => {
             if (canvasRef.current) {
                 canvasRef.current.width = window.innerWidth;
                 canvasRef.current.height = window.innerHeight;
+                drawFrame(frameRef.current);
             }
         };
         handleResize();
         window.addEventListener("resize", handleResize);
         return () => window.removeEventListener("resize", handleResize);
-    }, []);
+    }, [drawFrame]);
 
     return (
         <div className="sticky top-0 h-screen w-full overflow-hidden bg-black/5 -z-10">
