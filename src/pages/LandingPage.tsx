@@ -239,7 +239,7 @@ const HeroSection = ({ scrollYProgress }: { scrollYProgress: MotionValue<number>
             className="absolute top-0 left-0 flex h-screen w-full items-center justify-center overflow-hidden"
         >
             {/* The chaos, kept as dim ambient texture behind the copy */}
-            <div aria-hidden className="pointer-events-none absolute inset-0 z-0 opacity-25 dark:opacity-35">
+            <div aria-hidden className="pointer-events-none absolute inset-0 z-0 opacity-25 dark:opacity-35" style={{ clipPath: "inset(96px 0px 0px 0px)" }}>
                 {CHAOS_ELEMENTS.map((el) => (
                     <ChaosCard
                         key={el.id}
@@ -591,7 +591,12 @@ export default function LandingPage() {
                         <img
                             src="/logos/logo-black.svg"
                             alt="Baithak"
-                            className="h-12 w-auto"
+                            className="h-12 w-auto block dark:hidden"
+                        />
+                        <img
+                            src="/logos/logo-white.svg"
+                            alt="Baithak"
+                            className="h-12 w-auto hidden dark:block"
                         />
                         <div className="relative z-50">
                             <ModeToggle />
